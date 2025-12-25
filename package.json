@@ -3,7 +3,9 @@
   "version": "1.0.50",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "bun run --watch src/index.ts"
+    "dev": "bun run --watch src/index.ts",
+    "init-db": "rm -rf src/db/assets && rm -rf drizzle/* && mkdir src/db/assets && bunx drizzle-kit generate && bunx drizzle-kit push",
+    "db": "bunx drizzle-kit studio"
   },
   "dependencies": {
     "@elysiajs/cors": "^1.4.0",
