@@ -41,4 +41,8 @@ yarn-error.log*
 package-lock.json
 **/*.bun
 
-/script/token/*
+/script/token/*.txt
+/script/token/*.json
+/script/token/*.key
+*.db
+drizzle/*

@@ -16,7 +16,7 @@ do
 
    if [ "$STATUS" == "429" ]; then
        echo -e "\033[1;31m[BLOCKED]\033[0m - Status: $STATUS (Rate Limit Active 🛡️)"
-       # If you want to stop once blocked, uncomment the next line:
+       # If want to stop once blocked, uncomment the next line:
        # break
    elif [ "$STATUS" == "401" ] || [ "$STATUS" == "400" ]; then
        echo -e "\033[1;33m[REJECTED]\033[0m - Status: $STATUS (Wrong Password)"

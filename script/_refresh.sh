@@ -3,28 +3,28 @@
 
 echo -e "🔄 Refreshing Access Token...\n"
 
-# ส่งคำขอไปที่ endpoint refresh โดยใช้ Cookie (RefreshToken) ที่เรามี
+# Send a request to the endpoint to refresh using the cookie (RefreshToken) we have.
 RESPONSE=$(curl -s -i -X POST http://127.0.0.1:4100/auth/refresh \
-    -b token/cookies.txt)
+    -b token/cookie.log)
 
 HTTP_STATUS=$(echo "$RESPONSE" | grep HTTP | awk '{print $2}')
 RESPONSE_BODY=$(echo "$RESPONSE" | tail -n 1)
 
 if [ "$HTTP_STATUS" == "200" ]; then
-    # 🟠 ดึง Access Token ใบใหม่ที่ Server ส่งมาให้
-    NEW_TOKEN=$(echo "$RESPONSE_BODY" | grep -oP '(?<="accessToken":")[^"]*')
+    # 🟠 Retrieving the new Access Token sent from the server.
+    NEW_TOKEN=$(echo "$RESPONSE_BODY" | perl -nle 'print $& if m{(?<="accessToken":")[^"]*}')
     
     if [ ! -z "$NEW_TOKEN" ]; then
-        echo "$NEW_TOKEN" > token/access_token.txt
-        echo -e "✅ \033[1;32mSUCCESS\033[0m: New Access Token issued!"
-        echo -e "🔑 New Token: ${NEW_TOKEN}"
-        exit 0 # ส่ง Exit Code 0 เพื่อให้ status.sh รู้ว่าสำเร็จ
+        echo "$NEW_TOKEN" > token/access.token.key
+        printf "✅ \033[1;32mSUCCESS\033[0m: New Access Token issued!"
+        printf "🔑 New Token: %s" $NEW_TOKEN
+        exit 0
     else
-        echo -e "⚠️ Received 200 but no token in body."
-        exit 1 # ส่ง Exit Code 1 เพื่อบอกว่าล้มเหลว
+        printf "⚠️ Received 200 but no token in body."
+        exit 1
     fi
 else
-    echo -e "❌ \033[1;31mREFRESH FAILED ($HTTP_STATUS)\033[0m"
+    printf "❌ \033[1;31mREFRESH FAILED (%s)\033[0m" $HTTP_STATUS
     echo "$RESPONSE_BODY"
-    exit 1 # ส่ง Exit Code 1 เพื่อบอกว่าล้มเหลว
+    exit 1
 fi
