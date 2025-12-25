@@ -10,7 +10,7 @@ export default defineConfig({
   // 3. Database driver and connection info
   dialect: "sqlite",
   dbCredentials: {
-    url: "enterprise.db", // This matches your src/db/index.ts filename
+    url: "./src/db/assets/dev.db", // This matches your src/db/index.ts filename
   },
   
   // 4. Force a clean structure
