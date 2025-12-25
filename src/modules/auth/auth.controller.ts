@@ -66,7 +66,7 @@ export const authController = new Elysia({ prefix: '/auth' })
         try {
             // 1. Check if session exists using Direct DB Query (Avoiding JWKS error)
             const cookieHeader = request.headers.get("cookie") || "";
-            const cookies = parse(cookieHeader); // ใช้ bun add cookie หรือ split เอาเอง
+            const cookies = parse(cookieHeader);
             const sessionToken = cookies["better-auth.session_token"];
 
             if (sessionToken) {
@@ -107,7 +107,7 @@ export const authController = new Elysia({ prefix: '/auth' })
 
             const authData = await res.json();
 
-            // ดึง Session ล่าสุดมาปั้น JWT
+            // Pull the latest session to build JWT
             const userSessions = await db.select()
                 .from(schema.session)
                 .where(eq(schema.session.userId, authData.user.id))
@@ -117,7 +117,7 @@ export const authController = new Elysia({ prefix: '/auth' })
             const currentSession = userSessions[0];
 
             if (!authSecret) {
-                // แจ้งเตือนชัดเจนตอน Start Server หรือตอน Error
+                // Provide clear notifications when the server starts or when an error occurs.
                 throw new Error("❌ BETTER_AUTH_SECRET is not defined in environment variables!");
             }
 
@@ -130,8 +130,10 @@ export const authController = new Elysia({ prefix: '/auth' })
             })
                 .setProtectedHeader({ alg: 'HS256' })
                 .setIssuedAt()
-                .setExpirationTime('10m') // 🟠 Access Token 10 นาที
+                .setExpirationTime('10m') // 🟠 Access Token 10 minutes
                 .sign(secret);
+
+            console.log("LGaccessToken: ", accessToken);
 
             return {
                 success: true,
@@ -145,7 +147,7 @@ export const authController = new Elysia({ prefix: '/auth' })
 
         } catch (error: any) {
             console.error("🔥 Login Crash:", error.message);
-            set.status = 500; // เปลี่ยนเป็น 500 เพื่อให้รู้ว่าโค้ดพัง ไม่ใช่รหัสผิด
+            set.status = 500; // Change to 500 to indicate that the code is broken, not that the code is wrong.
             return {
                 success: false,
                 message: "Server Error during login process",
@@ -169,12 +171,12 @@ export const authController = new Elysia({ prefix: '/auth' })
                 return { success: false, message: "already logged out" };
             }
 
-            // 🟠 หัวใจสำคัญ: Better Auth เก็บแค่ prefix ก่อนจุดไว้ใน DB column 'token'
+            // 🟠 Key point: Better Auth stores only the prefix before the period in the DB column 'token'.
             const sessionToken = rawToken.split('.')[0];
 
             const existingSession = await db.select()
                 .from(schema.session)
-                .where(eq(schema.session.token, sessionToken)) // คราวนี้จะ Match กันแล้ว!
+                .where(eq(schema.session.token, sessionToken))
                 .limit(1);
 
             if (existingSession.length === 0) {
@@ -205,28 +207,28 @@ export const authController = new Elysia({ prefix: '/auth' })
         try {
             const authHeader = request.headers.get("Authorization");
 
-            // 1. ถ้ามี Bearer Token (กุญแจ 10 นาทีของเรา)
+            
             if (authHeader?.startsWith("Bearer ")) {
                 const token = authHeader.split(" ")[1];
+                console.log("STtoken: ", token);
                 const secret = new TextEncoder().encode(process.env.BETTER_AUTH_SECRET);
 
                 try {
                     const { payload } = await jwtVerify(token, secret);
-                    // ✅ ถ้าผ่าน แสดงว่า JWT ยังไม่หมดอายุ (ยังไม่เกิน 10 นาที)
                     return {
                         success: true,
                         method: "JWT",
                         email: payload.email,
-                        expiresAt: new Date(Number(payload.exp) * 1000).toISOString()
+                        expiresAt: new Date(Number(payload.exp) * 1000)
                     };
                 } catch (e) {
-                    // ❌ JWT หมดอายุ หรือ Signature ผิด
+                    // ❌ JWT has expired or the signature is incorrect.
                     set.status = 401;
                     return { success: false, message: "Access Token Expired" };
                 }
             }
 
-            // 2. ถ้าไม่มี Bearer ให้ลองเช็ค Session จาก Cookie (เผื่อเป็น Refresh Flow)
+            // If there is no Bearer, try checking the Session from the Cookie (in case it's a Flow refresh).
             const session = await auth.api.getSession({ headers: request.headers });
             if (session) {
                 return {
@@ -255,7 +257,6 @@ export const authController = new Elysia({ prefix: '/auth' })
             return { success: false, message: "No session cookie found" };
         }
 
-        // 🟠 สำคัญมาก: ต้องตัดจุดออกก่อนไปเทียบใน DB
         const sessionToken = rawToken.split('.')[0];
 
         const sessionData = await db.select()
@@ -271,13 +272,13 @@ export const authController = new Elysia({ prefix: '/auth' })
 
         const record = sessionData[0];
 
-        // 🟠 ตรวจสอบเวลาหมดอายุใน DB
+        // 🟠 Check the expiration time in the database.
         if (new Date() > new Date(record.session.expiresAt)) {
             set.status = 401;
             return { success: false, message: "Session truly expired" };
         }
 
-        // 🟠 ออก Access Token (JWT) ใบใหม่
+        // 🟠 Issuing a new Access Token (JWT)
         const secret = new TextEncoder().encode(process.env.BETTER_AUTH_SECRET);
         const accessToken = await new SignJWT({
             sub: record.user.id,
@@ -286,11 +287,11 @@ export const authController = new Elysia({ prefix: '/auth' })
         })
             .setProtectedHeader({ alg: 'HS256' })
             .setIssuedAt()
-            .setExpirationTime('10m') // ต่ออายุไปอีก 10 นาที
+            .setExpirationTime('10m') // Extend by another 10 minutes
             .sign(secret);
 
         return {
             success: true,
-            accessToken: accessToken // 🔑 ต้องส่งชื่อนี้กลับไปให้ตรงกับที่ Script รอรับ
+            accessToken: accessToken // 🔑 This name must be sent back, matching the name the script is waiting to receive.
         };
     })

@@ -10,7 +10,7 @@ export const authMiddleware = new Elysia({ name: "auth-middleware" })
             // Remove 'error' and just keep 'request' and 'set'
             async resolve({ headers: { authorization } }) {
 
-                // 1. ตรวจสอบเบื้องต้น
+                // 1. Check Bearer is existing
                 if (!authorization?.startsWith('Bearer ')) {
                     throw new Error("UNAUTHORIZED");
                 }
@@ -19,9 +19,9 @@ export const authMiddleware = new Elysia({ name: "auth-middleware" })
 
                 try {
                     // 2. 🛡️ Systematic JWT Verification
-                    // เราตรวจสอบกุญแจในมือเราเอง (Stateless) ไม่ต้องวิ่งไปกวน DB หรือ Better Auth API
+                    // Verify the key (stateless), without needing to interact with the database or Better Auth API.
                     if (!authSecret) {
-                        // แจ้งเตือนชัดเจนตอน Start Server หรือตอน Error
+                        // Provide clear notifications when the server starts or when an error occurs.
                         throw new Error("❌ BETTER_AUTH_SECRET is not defined in environment variables!");
                     }
 
@@ -29,8 +29,8 @@ export const authMiddleware = new Elysia({ name: "auth-middleware" })
 
                     const { payload } = await jwtVerify(token, secret);
 
-                    // 3. คืนค่า User ข้อมูลจาก JWT
-                    // (ใน Payload เราแอบเก็บ email และ sub ไว้แล้วตอน SignJWT)
+                    // 3. Return User data from JWT
+                    // (Secretly stored the email and subscriber information in the payload during JWT signing)
                     return {
                         user: {
                             id: payload.sub,
@@ -40,34 +40,10 @@ export const authMiddleware = new Elysia({ name: "auth-middleware" })
                     };
 
                 } catch (err: any) {
-                    // ถ้า JWT หมดอายุ หรือ Token ปลอม จะตกมาที่นี่
+                    // If JWT expires or the token is fake, it will be transferred here.
                     console.error("🛡️ Auth Protect Error:", err.message);
                     throw new Error("UNAUTHORIZED");
                 }
-
-                // if (!authorization?.startsWith('Bearer ')) {
-                //     return { user: null, session: null }
-                // }
-
-                // const token = authorization.split(' ')[1]
-
-                // // 🛡️ Systematic approach: 
-                // // We pass the token as a cookie header to the internal getSession API
-                // const session = await auth.api.getSession({
-                //     headers: new Headers({
-                //         cookie: `better-auth.session_token=${token}`
-                //     })
-                // })
-
-                // if (!session) {
-                //     // We throw an error here to catch it in the Elysia lifecycle
-                //     throw new Error("UNAUTHORIZED")
-                // }
-
-                // return {
-                //     user: session.user,
-                //     session: session.session
-                // }
             },
         },
     });

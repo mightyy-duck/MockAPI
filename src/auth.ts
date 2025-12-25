@@ -18,7 +18,7 @@ export const auth = betterAuth({
         bearer(),
         jwt({
             jwt: {
-                expirationTime: "10m", // Access Token (JWT) ตายใน 20 นาที
+                expirationTime: "10m",
             }
         })
     ],
@@ -33,7 +33,6 @@ export const auth = betterAuth({
             enabled: false,
             maxAge: 5 * 60
         },
-        // 🟠 เพิ่มตรงนี้: บังคับให้มัน "ต้อง" เขียนลง DB ทุกครั้งที่เรียก
         freshAge: 0
     },
     // 🦊 Add this to force cookies to be sent even for local scripts
